@@ -2,6 +2,12 @@
 
 An interactive 3D Quantum Key Distribution (QKD) optical bench simulator implementing the **BB84 protocol**, built with React, TypeScript, Tailwind CSS, and Three.js (`@react-three/fiber` + `@react-three/drei`).
 
+## Live Vercel Deployed 
+
+[Click Here](https://quantumstark.vercel.app/)
+ OR Search for 
+`https://QuantumStark.vercel.app/`
+
 ## How BB84 Works (At a Glance)
 
 1. **Polarization Encoding (Alice):** Alice generates random bits (`0` or `1`) and encodes each onto a single photon using one of two polarization bases:
