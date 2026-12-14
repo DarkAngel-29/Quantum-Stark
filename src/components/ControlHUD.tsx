@@ -105,13 +105,18 @@ function formatCauseAndEffectStory(ev: PhotonEvent): string {
     return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}), yet Bob read ${ev.bobBit} using the ${ev.bobBasis} filter — mismatch flagged!`;
   }
 
+  const isSample = (ev.index * 5 + (ev.aliceBit ^ ev.bobBit)) % 7 < 2;
+  const sampleOutcome = isSample
+    ? 'sacrificed in the public sample check.'
+    : 'kept unrevealed in the secret key!';
+
   if (ev.eveCollapsedWrongBasis) {
-    return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}), Eve guessed ${ev.eveBasis} and scrambled it, but Bob happened to read ${ev.bobBit} anyway with his matching ${ev.bobBasis} filter — kept in the key.`;
+    return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}), Eve guessed ${ev.eveBasis} and scrambled it, but Bob happened to read ${ev.bobBit} anyway with his matching ${ev.bobBasis} filter — ${sampleOutcome}`;
   }
   if (ev.eveIntercepted) {
-    return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}), Eve guessed the matching ${ev.eveBasis} filter without changing it, and Bob read bit ${ev.bobBit} — kept in the key.`;
+    return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}), Eve guessed the matching ${ev.eveBasis} filter without changing it, and Bob read bit ${ev.bobBit} — ${sampleOutcome}`;
   }
-  return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}) and Bob picked the matching ${ev.bobBasis} filter, so he reliably read bit ${ev.bobBit} — kept in the key!`;
+  return `Alice sent a ${ev.aliceBasis} photon (bit ${ev.aliceBit}) and Bob picked the matching ${ev.bobBasis} filter, so he reliably read bit ${ev.bobBit} — ${sampleOutcome}`;
 }
 
 /** Tracks live animation stage (0..1) for the active photon narrator */

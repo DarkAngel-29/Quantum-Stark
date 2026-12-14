@@ -226,16 +226,17 @@ export function GuidedTourCard({
               </h2>
               <p>
                 Bob guesses <code className="font-mono text-cyan-300">+</code> or{' '}
-                <code className="font-mono text-amber-300">×</code> randomly. Look at the overhead{' '}
-                <strong className="text-sky-200">Public Channel</strong> — Alice and Bob openly
-                compare only their filter shapes (never their <code className="font-mono">0</code>/
-                <code className="font-mono">1</code> bits!) during{' '}
+                <code className="font-mono text-amber-300">×</code> randomly. Over the{' '}
+                <strong className="text-sky-200">Public Classical Channel</strong>, Alice &amp; Bob
+                compare filter shapes for 100% of photons during{' '}
                 <TermTip
                   label="Filter Matching (Sifting)"
                   tip="Alice and Bob compare only which filter shapes they used in public, keeping matches and discarding mismatches."
                   className="text-slate-100 font-medium"
                 />
-                , so spying on that public link still reveals nothing about the secret key.
+                : wrong filters give a 50/50 random guess and are discarded, while sharing filter
+                shapes alone reveals nothing about <code className="font-mono">0</code> or{' '}
+                <code className="font-mono">1</code>.
               </p>
               {progress.act3BatchCompleted && (
                 <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-200">
@@ -255,18 +256,18 @@ export function GuidedTourCard({
                 Enter Eve: the eavesdropper trap
               </h2>
               <p>
-                Turn <strong className="text-amber-200">Eve (Eavesdropper) Mode</strong> ON above and
-                send 16 photons. When Eve guesses wrong, she scrambles the photon. To catch her,
-                Alice &amp; Bob compare a sample of matching-filter bits over the{' '}
-                <strong className="text-sky-200">Public Channel</strong> — if{' '}
-                <code className="font-mono">0</code>s and <code className="font-mono">1</code>s
-                disagree (
+                Turn <strong className="text-amber-200">Eve Mode</strong> ON and send 16 photons.
+                Whenever Eve guesses wrong (50%), measuring collapses the photon to a 50/50 coin
+                flip — leaving ~25% errors on matching filters. To catch her without exposing the
+                whole key, Alice &amp; Bob publicly check and sacrifice a ~28% sample of matching
+                bits on the <strong className="text-sky-200">Public Channel</strong>, keeping
+                unrevealed bits secret if{' '}
                 <TermTip
                   label="Error Rate (QBER)"
-                  tip="Quantum Bit Error Rate: the percentage of matching-filter bits that came out wrong — 11% or higher means a spy was listening."
+                  tip="Quantum Bit Error Rate: the percentage of sampled matching-filter bits that disagreed — below 11% is safe; 11%+ means a spy was caught."
                   className="text-slate-100 font-medium"
                 />{' '}
-                ≥ 11%), they abort and discard the key.
+                &lt; 11%.
               </p>
               {progress.act4EveBatchCompleted && progress.act4ErrorsSeen > 0 && (
                 <div className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/12 px-2.5 py-1.5 text-[11px] text-red-200">
