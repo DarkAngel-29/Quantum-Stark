@@ -24,6 +24,12 @@ const SPEED_DURATION_MS: Record<Exclude<PlaybackSpeed, 'Instant'>, number> = {
   '2x': 520,
 };
 
+const STORY_SPEED_MULTIPLIER: Record<Exclude<PlaybackSpeed, 'Instant'>, number> = {
+  '0.5x': 2,
+  '1x': 1,
+  '2x': 0.5,
+};
+
 type StoryBatchTag = 'act2-step' | 'act3' | 'act4-eve' | 'act4-clean' | null;
 
 function isSamplePhoton(ev: PhotonEvent, forceSample = false): boolean {
@@ -75,7 +81,7 @@ export function App() {
   const effectiveEveRateRef = useRef(effectiveEveRate);
   const effectiveNoiseRateRef = useRef(effectiveNoiseRate);
   const speedRef = useRef(speed);
-  const customDurationMsRef = useRef<number | null>(null);
+  const storyBaseDurationMsRef = useRef<number | null>(null);
   const storyBatchTagRef = useRef<StoryBatchTag>(null);
   const storyBatchEventsRef = useRef<PhotonEvent[]>([]);
   const showPublicChannelRef = useRef(showPublicChannel);
@@ -139,13 +145,45 @@ export function App() {
   const cancelAllPlayback = useCallback(() => {
     clearFlightTimer();
     remainingRef.current = 0;
-    customDurationMsRef.current = null;
+    storyBaseDurationMsRef.current = null;
     storyBatchTagRef.current = null;
     storyBatchEventsRef.current = [];
     setActiveFlight(null);
     setClassicalExchange(null);
     setIsStreaming(false);
   }, [clearFlightTimer]);
+
+  const finalizeCompletedBatch = useCallback(
+    (lastEv: PhotonEvent | null, isInstant: boolean) => {
+      const tag = storyBatchTagRef.current;
+      const completedBatch = storyBatchEventsRef.current;
+      storyBatchTagRef.current = null;
+      storyBatchEventsRef.current = [];
+      storyBaseDurationMsRef.current = null;
+      setActiveFlight(null);
+      setIsStreaming(false);
+
+      let handledClassical = false;
+      if (tag === 'act3') {
+        setAct3BatchCompleted(true);
+      } else if (tag === 'act4-eve') {
+        const errPhoton = completedBatch.find((p) => p.isError) ?? null;
+        const errCount = completedBatch.filter((p) => p.isError).length;
+        setAct4EveBatchCompleted(true);
+        setAct4ErrorsSeen((n) => n + errCount);
+        if (errPhoton) {
+          setSelectedEvent(errPhoton);
+          triggerClassicalExchange(errPhoton, 1600, false, true);
+          handledClassical = true;
+        }
+      }
+
+      if (isInstant && !handledClassical && lastEv) {
+        triggerClassicalExchange(lastEv, 'instant', false);
+      }
+    },
+    [triggerClassicalExchange]
+  );
 
   const launchNext = useCallback(() => {
     clearFlightTimer();
@@ -162,27 +200,28 @@ export function App() {
       channelNoiseRate: effectiveNoiseRateRef.current,
     };
 
-    if (customDurationMsRef.current === null && currentSpeed === 'Instant') {
+    if (currentSpeed === 'Instant') {
       const count = remainingRef.current;
       remainingRef.current = 0;
       const batch = simulateBatch(count, nextIndexRef.current, config);
       nextIndexRef.current += count;
+      storyBatchEventsRef.current.push(...batch);
       const lastEv = batch[batch.length - 1] ?? null;
       setEvents((prev) => [...prev, ...batch]);
       setLastCompletedEvent(lastEv);
-      setActiveFlight(null);
-      setIsStreaming(false);
-      if (lastEv) {
-        triggerClassicalExchange(lastEv, 'instant', false);
+      if (storyBatchTagRef.current === 'act2-step') {
+        setAct2PhotonsSent((n) => n + count);
       }
+      finalizeCompletedBatch(lastEv, true);
       return;
     }
 
     remainingRef.current -= 1;
     const ev = simulateSinglePhoton(nextIndexRef.current++, config);
     const durationMs =
-      customDurationMsRef.current ??
-      SPEED_DURATION_MS[currentSpeed === 'Instant' ? '1x' : currentSpeed];
+      storyBaseDurationMsRef.current !== null
+        ? Math.round(storyBaseDurationMsRef.current * STORY_SPEED_MULTIPLIER[currentSpeed])
+        : SPEED_DURATION_MS[currentSpeed];
 
     storyBatchEventsRef.current.push(ev);
 
@@ -205,32 +244,13 @@ export function App() {
       if (hasMore) {
         launchNext();
       } else {
-        const tag = storyBatchTagRef.current;
-        const completedBatch = storyBatchEventsRef.current;
-        storyBatchTagRef.current = null;
-        storyBatchEventsRef.current = [];
-        customDurationMsRef.current = null;
-        setActiveFlight(null);
-        setIsStreaming(false);
-
-        if (tag === 'act3') {
-          setAct3BatchCompleted(true);
-        } else if (tag === 'act4-eve') {
-          const errPhoton = completedBatch.find((p) => p.isError) ?? null;
-          const errCount = completedBatch.filter((p) => p.isError).length;
-          setAct4EveBatchCompleted(true);
-          setAct4ErrorsSeen((n) => n + errCount);
-          if (errPhoton) {
-            setSelectedEvent(errPhoton);
-            triggerClassicalExchange(errPhoton, 1600, false, true);
-          }
-        }
+        finalizeCompletedBatch(ev, false);
       }
     }, durationMs);
-  }, [clearFlightTimer, triggerClassicalExchange]);
+  }, [clearFlightTimer, finalizeCompletedBatch, triggerClassicalExchange]);
 
   const handleFireStream = useCallback(() => {
-    customDurationMsRef.current = null;
+    storyBaseDurationMsRef.current = null;
     storyBatchTagRef.current = null;
     storyBatchEventsRef.current = [];
 
@@ -271,10 +291,10 @@ export function App() {
         setLastCompletedEvent(null);
         effectiveEveRateRef.current = 0;
         effectiveNoiseRateRef.current = 0;
-        customDurationMsRef.current = 420;
+        storyBaseDurationMsRef.current = 420;
         storyBatchTagRef.current = 'act3';
       } else if (storyAct === 4) {
-        customDurationMsRef.current = 260;
+        storyBaseDurationMsRef.current = 260;
         storyBatchTagRef.current = eveEnabled ? 'act4-eve' : 'act4-clean';
       }
 
@@ -294,7 +314,7 @@ export function App() {
     if (appMode === 'story' && storyAct === 2) {
       if (activeFlight) return;
       setSelectedEvent(null);
-      customDurationMsRef.current = 1050;
+      storyBaseDurationMsRef.current = 1050;
       storyBatchTagRef.current = 'act2-step';
       storyBatchEventsRef.current = [];
       remainingRef.current = 1;
@@ -302,7 +322,7 @@ export function App() {
       return;
     }
 
-    customDurationMsRef.current = null;
+    storyBaseDurationMsRef.current = null;
     storyBatchTagRef.current = null;
     storyBatchEventsRef.current = [];
 
@@ -373,7 +393,6 @@ export function App() {
         setPresetTrigger((n) => n + 1);
       } else if (targetAct === 2) {
         setEveEnabled(false);
-        setSpeed('1x');
         if (act2PhotonsSent === 0) {
           nextIndexRef.current = 1;
           setEvents([]);

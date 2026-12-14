@@ -86,6 +86,39 @@ const ALL_CAMERA_OPTIONS: { id: CameraPreset; label: string; eveOnly?: boolean }
 
 const SPEED_OPTIONS: PlaybackSpeed[] = ['0.5x', '1x', '2x', 'Instant'];
 
+function PlaybackSpeedSelector({
+  speed,
+  onSpeedChange,
+}: {
+  speed: PlaybackSpeed;
+  onSpeedChange: (speed: PlaybackSpeed) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-xs font-medium text-slate-200">Playback Speed</span>
+      <div className="grid grid-cols-4 gap-1 rounded-lg border border-white/10 bg-slate-900/75 p-1">
+        {SPEED_OPTIONS.map((opt) => {
+          const active = speed === opt;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onSpeedChange(opt)}
+              className={`rounded-md py-1 font-mono text-[11px] font-medium transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+                active
+                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
+                  : 'text-slate-400 border border-transparent hover:text-slate-200'
+              }`}
+            >
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Builds a 1-sentence plain-English cause-and-effect story for any completed photon */
 function formatCauseAndEffectStory(ev: PhotonEvent): string {
   if (!ev.basisMatch) {
@@ -722,6 +755,10 @@ export function ControlHUD({
                   </div>
                 )}
 
+                {isStory && (
+                  <PlaybackSpeedSelector speed={speed} onSpeedChange={onSpeedChange} />
+                )}
+
                 {/* FULL SANDBOX MODE CONTROLS */}
                 {!isStory && (
                   <>
@@ -893,29 +930,7 @@ export function ControlHUD({
                       />
                     </div>
 
-                    {/* Playback Speed Selector */}
-                    <div className="space-y-1.5">
-                      <span className="block text-xs font-medium text-slate-200">Playback Speed</span>
-                      <div className="grid grid-cols-4 gap-1 rounded-lg border border-white/10 bg-slate-900/75 p-1">
-                        {SPEED_OPTIONS.map((opt) => {
-                          const active = speed === opt;
-                          return (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => onSpeedChange(opt)}
-                              className={`rounded-md py-1 font-mono text-[11px] font-medium transition-all duration-150 active:scale-[0.97] cursor-pointer ${
-                                active
-                                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
-                                  : 'text-slate-400 border border-transparent hover:text-slate-200'
-                              }`}
-                            >
-                              {opt}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <PlaybackSpeedSelector speed={speed} onSpeedChange={onSpeedChange} />
 
                     {/* Compact Filter Code Legend + Quantum Math Toggle */}
                     <div className="rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-2 text-[11px]">
